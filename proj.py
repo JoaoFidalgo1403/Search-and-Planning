@@ -50,8 +50,6 @@ def write_dzn_file(dzn_file, gen_info, tests):  # Always the same name, hence ju
         file.write(f"int: num_tests = {gen_info['Number of tests']};\n")
         file.write(f"int: num_machines = {gen_info['Number of machines']};\n")
         file.write(f"int: num_resources = {gen_info['Number of resources']};\n")
-        file.write(f"int: max_makespan = {gen_info['Maximum makespan']};\n\n")
-
 
         formatted_names = ', '.join([f'"{name}"' for name in tests['test_names']])
         file.write(f"array[1..num_tests] of string: test_names = [{formatted_names}];\n")

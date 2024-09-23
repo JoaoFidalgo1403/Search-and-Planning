@@ -1,7 +1,6 @@
 % Number of tests : 3
 % Number of machines : 3
 % Number of resources : 1
-% Maximum makespan : 10
 test( ’t1’, 2, [’m1’,’m2’,’m3’], [])
 test( ’t2’, 4, [’m1’,’m2’,’m3’], [])
 test( ’t3’, 6, [’m1’,’m2’,’m3’], [’r1’])

@@ -1,0 +1,8 @@
+gen_info:
+Number of tests: 2
+Number of machines: 3
+Number of resources: 1
+
+Parsed Tests:
+{'test_name': 't1', 'duration': 2, 'machines': ['m1'], 'resources': ['']}
+{'test_name': 't2', 'duration': 4, 'machines': ['m2'], 'resources': ['r1']}
