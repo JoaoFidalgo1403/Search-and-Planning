@@ -2,6 +2,9 @@ import sys
 
 def parser(file_path):
     gen_info = {}
+    machines = []
+    durations = []
+    resources = []
     tests = []
     available_machines = []
 
@@ -22,25 +25,22 @@ def parser(file_path):
                 clean_line = line.replace('test( ', '').rstrip(')')
                 parts = clean_line.split(', ')
 
-                test_name = parts[0].strip().strip('’') # May be needed to be replaced with '\''
-                duration = int(parts[1].strip())
+                parts[0].strip().strip('’') # Test name
+                
+                t_duration = int(parts[1].strip())
+                durations.append(t_duration)
 
-                machines = parts[2].strip().strip('[]').replace("’", "").split(',')
-                resources = parts[3].strip().strip('[]').replace("’", "").split(',')
+                t_machines = parts[2].strip().strip('[]').replace("’", "").split(',')
+                if t_machines == ['']:
+                    t_machines = available_machines
 
-                if machines == ['']:
-                    machines = available_machines
+                machines.append(t_machines)
 
-                tests.append({
-                    'test_name': test_name,
-                    'duration': duration,
-                    'machines': machines,
-                    'resources': resources
-                })
+                t_resources = parts[3].strip().strip('[]').replace("’", "").split(',')
+                resources.append(t_resources)
 
-
-    return gen_info, tests
-
+    return gen_info, machines, durations, resources
+'''
 def write_dzn_file(dzn_file, gen_info, tests):  # Always the same name, hence just need a var for it to be clean
     
     tests = dict_of_mzn_arrays(tests, gen_info)
@@ -115,16 +115,24 @@ def dict_of_mzn_arrays(list_dict, gen_info):
             elif key == 'resources':
                 ret_dict['resources_per_test'].append(list_of_resources(dicti[key], gen_info['Number of resources']))
     return ret_dict
-
-def write_output_txt(output_file, gen_info, tests):
+'''
+def write_output_txt(output_file, gen_info, machines, durations, resources):
     with open(output_file, 'w') as file:
         file.write("gen_info:\n")
         for key, value in gen_info.items():
             file.write(f"{key}: {value}\n")
 
-        file.write("\nParsed Tests:\n")
-        for test in tests:
-            file.write(f"{test}\n")
+        file.write("\nParsed Machines:\n")
+        for machine in machines:
+            file.write(f"{machine}\n")
+
+        file.write("\nParsed Resources:\n")
+        for resource in resources:
+            file.write(f"{machine}\n")
+        
+        file.write("\nParsed Durations:\n")
+        for duration in durations:
+            file.write(f"{duration}\n")
     
 if __name__ == "__main__":
     if len(sys.argv) != 3:
@@ -135,6 +143,6 @@ if __name__ == "__main__":
     output_file_name = sys.argv[2]
     dzn_file_name = "tests_data.dzn"
 
-    gen_info, parsed_tests = parser(input_file_name)
-    write_output_txt(output_file_name, gen_info, parsed_tests)
-    write_dzn_file(dzn_file_name, gen_info, parsed_tests)
+    gen_info, parsed_machines, parsed_durations, parsed_resources = parser(input_file_name)
+    write_output_txt(output_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
+    #write_dzn_file(dzn_file_name, gen_info, parsed_tests)
