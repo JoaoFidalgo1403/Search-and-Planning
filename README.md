@@ -10,3 +10,7 @@
     
 ## Where the issues may reside:
     - They most likely reside in the constraint for the machines.
+
+## Notes:
+    - When a test doesn't need any resource (i.e. ['']), then it may be more beneficial
+    if we say it as {} instead of {0} - one less iteration needed (or we may add an if)
