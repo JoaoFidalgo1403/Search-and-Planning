@@ -1,8 +1,22 @@
 gen_info:
-Number of tests: 2
-Number of machines: 3
+Number of tests: 4
+Number of machines: 4
 Number of resources: 1
 
-Parsed Tests:
-{'test_name': 't1', 'duration': 2, 'machines': ['m1'], 'resources': ['']}
-{'test_name': 't2', 'duration': 4, 'machines': ['m2'], 'resources': ['r1']}
+Parsed Machines:
+{1}
+{2}
+{3}
+{4}
+
+Parsed Resources:
+set()
+set()
+set()
+set()
+
+Parsed Durations:
+2
+4
+6
+8
