@@ -1,5 +1,3 @@
-include "tests_data.dzn";
-
 int: num_tests;
 int: num_machines;
 int: num_resources;

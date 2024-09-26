@@ -43,15 +43,17 @@ def parser(file_path):
                 t_resources = string_to_int(t_resources)
     
                 # Append the resources for the current test
-                resources.append(t_resources if t_resources else set())
+                resources.append(t_resources)
 
     return gen_info, machines, durations, resources
 
 def string_to_int(set_of_elems):
-    return set((0 if elem == '' else int(elem[1:]) for elem in set_of_elems if elem))
+    if set_of_elems != {''}:
+        return set((int(elem[1:]) for elem in set_of_elems))
+    return set()
 
-'''
-######################
+############# TO DELETE #############
+
 def write_dzn_file(dzn_file, gen_info, machines, durations, resources):
     
     with open(dzn_file, 'w') as file:
@@ -63,37 +65,6 @@ def write_dzn_file(dzn_file, gen_info, machines, durations, resources):
         file.write(f"test_durations = {durations};\n")
         file.write(f"machines_per_test = {machines};\n")
         file.write(f"resources_per_test = {resources}\n")
-
-
-def list_of_machines(list_machines, num_of_machines):
-    ret_list = []
-    list_machines = [int(machine[1:]) for machine in list_machines]
-
-    for i in range(0, num_of_machines):
-        if i+1 not in list_machines:  # May be changed if the machines are listed in order!!
-            ret_list.append(0)
-        else:
-            ret_list.append(1)
-    
-    return ret_list
-
-def list_of_resources(list_resources, num_of_resources):
-    ret_list = []
-
-    if list_resources == ['']:
-        list_resources = [0]
-    else:
-        list_resources = [int(resources[1:]) for resources in list_resources]
-
-    for i in range(0, num_of_resources):
-        if i+1 not in list_resources:  # May be changed if the resources are listed in order!!
-            ret_list.append(0)
-        else:
-            ret_list.append(1)
-    
-    return ret_list
-######################
-'''
 
 def write_output_txt(output_file, gen_info, machines, durations, resources):
     with open(output_file, 'w') as file:
@@ -113,7 +84,8 @@ def write_output_txt(output_file, gen_info, machines, durations, resources):
         for duration in durations:
             file.write(f"{duration}\n")
             
-    
+#####################################    
+
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         print("Usage: python3 proj.py <input-file-name> <output-file-name>")
@@ -126,7 +98,7 @@ if __name__ == "__main__":
     gen_info, parsed_machines, parsed_durations, parsed_resources = parser(input_file_name)
 
     write_output_txt(output_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
-    #write_dzn_file(dzn_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
+    write_dzn_file(dzn_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
 
     #--- MINIZINC PYTHON SOLVER ---#
 
@@ -140,7 +112,7 @@ if __name__ == "__main__":
 
     instance["test_durations"] = parsed_durations
     instance["machines_per_test"] = parsed_machines
-    #instance["resources_per_test"] = parsed_resources
+    instance["resources_per_test"] = parsed_resources
 
 
     print("Number of tests: ", gen_info["Number of tests"])
@@ -157,4 +129,4 @@ if __name__ == "__main__":
     print("Ending times: ", result["end_time"])    
     print("Machine Used: ", result["machine_used"]) 
 
-    ############## To add the output to a file!!! ##################
+    # To add the output to a file!!!
