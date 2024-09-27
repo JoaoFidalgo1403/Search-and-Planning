@@ -22,25 +22,23 @@ constraint forall(i in 1..num_tests) (
 
 % Machine conflict constraint
 constraint
-  forall(m in 1..num_machines) (
-    forall(tA in 1..num_tests) (
-      forall(tB in 1..num_tests where tA != tB) (
-        machine_used[tA] = m /\ machine_used[tB] = m ->
-        (end_time[tA] <= start_time[tB] \/ end_time[tB] <= start_time[tA])
-      )
+  forall(tA in 1..num_tests) (
+    forall(tB in tA+1..num_tests) (
+      machine_used[tA] = machine_used[tB] ->
+      (end_time[tA] <= start_time[tB] \/ end_time[tB] <= start_time[tA])
     )
   );
-  
+ /*
 % Resource conflict constraint
 constraint
   forall(r in 1..num_resources) (
     forall(tA in 1..num_tests) (
-      forall(tB in 1..num_tests where tA != tB) (
+      forall(tB in tA+1..num_tests) (
         (r in resources_per_test[tA] /\ r in resources_per_test[tB]) ->
         (end_time[tA] <= start_time[tB] \/ end_time[tB] <= start_time[tA])
       )
     )
-  );
+  );*/
   
 % Constraint: Each test can only run on its specified machines
 constraint
