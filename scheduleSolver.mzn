@@ -28,7 +28,7 @@ constraint
       (end_time[tA] <= start_time[tB] \/ end_time[tB] <= start_time[tA])
     )
   );
- /*
+ 
 % Resource conflict constraint
 constraint
   forall(r in 1..num_resources) (
@@ -38,7 +38,7 @@ constraint
         (end_time[tA] <= start_time[tB] \/ end_time[tB] <= start_time[tA])
       )
     )
-  );*/
+  );
   
 % Constraint: Each test can only run on its specified machines
 constraint

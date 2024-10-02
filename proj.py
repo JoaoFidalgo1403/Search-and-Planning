@@ -103,8 +103,8 @@ if __name__ == "__main__":
     #--- MINIZINC PYTHON SOLVER ---#
 
     tsp = Model("./scheduleSolver.mzn")
-    chuffed = Solver.lookup("chuffed")
-    instance = Instance(chuffed, tsp)
+    gecode = Solver.lookup("gecode")
+    instance = Instance(gecode, tsp)
 
     instance["num_tests"] = gen_info["Number of tests"]
     instance["num_machines"] = gen_info["Number of machines"]
