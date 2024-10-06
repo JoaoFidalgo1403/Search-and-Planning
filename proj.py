@@ -25,13 +25,11 @@ def parser(file_path):
             if line.startswith('test'):
                 clean_line = line.replace('test( ', '').rstrip(')')
                 parts = clean_line.split(', ')
-
-                #parts[0].strip().strip('’') # Test name
                 
                 t_duration = int(parts[1].strip())
                 durations.append(t_duration)
 
-                t_machines = set(parts[2].strip().strip('[]').replace("’", "").split(','))
+                t_machines = set(parts[2].strip().strip('[]').replace("'", "").split(','))
                 if t_machines == {''}:
                     t_machines = available_machines
 
@@ -39,7 +37,7 @@ def parser(file_path):
 
                 machines.append(t_machines)
 
-                t_resources = set(parts[3].strip().strip('[]').replace("’", "").split(','))
+                t_resources = set(parts[3].strip().strip('[]').replace("'", "").split(','))
                 t_resources = string_to_int(t_resources)
     
                 # Append the resources for the current test
@@ -66,24 +64,56 @@ def write_dzn_file(dzn_file, gen_info, machines, durations, resources):
         file.write(f"machines_per_test = {machines};\n")
         file.write(f"resources_per_test = {resources}\n")
 
-def write_output_txt(output_file, gen_info, machines, durations, resources):
-    with open(output_file, 'w') as file:
-        file.write("gen_info:\n")
-        for key, value in gen_info.items():
-            file.write(f"{key}: {value}\n")
+def write_output(output_file_name, result, num_machines, resources_per_test):
+    makespan = result["makespan"]
+    start_time = result["start_time"]
+    machine_used = result["machine_used"]
 
-        file.write("\nParsed Machines:\n")
-        for machine in machines:
-            file.write(f"{machine}\n")
-
-        file.write("\nParsed Resources:\n")
-        for resource in resources:
-            file.write(f"{resource}\n")
-        
-        file.write("\nParsed Durations:\n")
-        for duration in durations:
-            file.write(f"{duration}\n")
+    with open(output_file_name, 'w') as f:
+        f.write(f"% Makespan : {makespan}\n")
+        for m in range(1, num_machines + 1):
+            tests_per_machine = list_of_tests_per_machine(m, start_time, machine_used, resources_per_test)
+            f.write(f"machine( 'm{m}', {len(tests_per_machine)}, {tests_per_machine})\n")    # Probably missing that special char: " ’ "
             
+def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_per_test):
+    num_tests = len(machine_used)
+    test_list = []
+
+    for i in range(num_tests):
+        if machine_used[i] == machine_num:
+            test_name = f't{i+1}'  # Test names are 't1', 't2', ...
+            test_start_time = start_time[i]  # Start time of test i
+            test_resources = list(resources_per_test[i])
+
+            test_list.append((test_name, test_start_time, test_resources))
+
+    return test_list
+            
+def minizinc_solver(gen_info, durations, machines, resources, solver_config):
+    tsp = Model("./scheduleSolver.mzn")
+    config = Solver.lookup(solver_config)
+    instance = Instance(config, tsp)
+
+    instance["num_tests"] = gen_info["Number of tests"]
+    instance["num_machines"] = gen_info["Number of machines"]
+    instance["num_resources"] = gen_info["Number of resources"]
+    instance["max_makespan"] = sum(durations)
+
+    instance["test_durations"] = durations
+    instance["machines_per_test"] = machines
+    instance["resources_per_test"] = resources
+
+
+    print("Number of tests: ", gen_info["Number of tests"])
+    print("Number of machines: ", gen_info["Number of machines"])
+    print("number of resources: ", gen_info["Number of resources"])
+
+    print("Durations: ", durations)
+    print("Machines: ", machines)
+    print("Resources: ", resources)
+
+    return instance.solve() 
+
 #####################################    
 
 if __name__ == "__main__":
@@ -97,36 +127,10 @@ if __name__ == "__main__":
 
     gen_info, parsed_machines, parsed_durations, parsed_resources = parser(input_file_name)
 
-    write_output_txt(output_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
-    write_dzn_file(dzn_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
+    result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources, "gecode")
 
-    #--- MINIZINC PYTHON SOLVER ---#
-
-    tsp = Model("./scheduleSolver.mzn")
-    gecode = Solver.lookup("gecode")
-    instance = Instance(gecode, tsp)
-
-    instance["num_tests"] = gen_info["Number of tests"]
-    instance["num_machines"] = gen_info["Number of machines"]
-    instance["num_resources"] = gen_info["Number of resources"]
-
-    instance["test_durations"] = parsed_durations
-    instance["machines_per_test"] = parsed_machines
-    instance["resources_per_test"] = parsed_resources
+    write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources)
+    #write_dzn_file(dzn_file_name, gen_info, parsed_machines, parsed_durations, parsed_resources)
 
 
-    print("Number of tests: ", gen_info["Number of tests"])
-    print("Number of machines: ", gen_info["Number of machines"])
-    print("number of resources: ", gen_info["Number of resources"])
 
-    print("Durations: ", parsed_durations)
-    print("Machines: ", parsed_machines)
-    print("Resources: ", parsed_resources)
-
-    result = instance.solve()
-
-    print("Starting times: ", result["start_time"])
-    print("Ending times: ", result["end_time"])    
-    print("Machine Used: ", result["machine_used"]) 
-
-    # To add the output to a file!!!
