@@ -13,15 +13,15 @@ def string_to_int(set_of_elems):
         return set((int(elem[1:]) for elem in set_of_elems))
     return set()
 
-def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_per_test):
+def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_per_test, test_ids):
     num_tests = len(machine_used)
     test_list = []
 
     for i in range(num_tests):
         if machine_used[i] == machine_num:
-            test_name = f't{i+1}'
+            test_name = f't{test_ids[i]+1}'
             test_start_time = start_time[i]
-            test_resources = list(resources_per_test[i])
+            test_resources = [f'r{resource}' for resource in resources_per_test[i]]
             test_list.append((test_name, test_start_time, test_resources))
     return test_list
 
@@ -36,7 +36,7 @@ def get_durations_machines_resources(tests, parsed_durations, parsed_machines, p
 
 
 def print_placed_tests_and_solution(placed_tests, solution):
-    keys_placed_tests = ["start_time", "end_time", "machine_used", "resources"]
+    keys_placed_tests = ["start_time", "end_time", "machine_used", "resources", "test_ids"]
     keys_solution = ["start_time", "end_time", "machine_used"]
 
     print()
@@ -150,7 +150,13 @@ def write_output(output_file_name, result, num_machines, resources_per_test):
     with open(output_file_name, 'w') as f:
         f.write(f"% Makespan : {makespan}\n")
         for m in range(1, num_machines + 1):
-            tests_per_machine = list_of_tests_per_machine(m, start_time, machine_used, resources_per_test)
+            tests_per_machine = list_of_tests_per_machine(m, start_time, machine_used, resources_per_test, result["test_ids"])
+            print("[ + ]    BEFORE SORT...\n")
+            print(tests_per_machine, "\n")
+            tests_per_machine.sort(key=lambda x: x[1])
+            print("[ + ]    AFTER SORT...\n")
+            print(tests_per_machine, "\n")
+
             f.write(f"machine( 'm{m}', {len(tests_per_machine)}, {tests_per_machine})\n") 
 
 
@@ -162,6 +168,7 @@ def process_tests_by_resources(gen_info, parsed_machines, parsed_durations, pars
     placed_tests["end_time"] = []
     placed_tests["machine_used"] = []
     placed_tests["resources"] = []
+    placed_tests["test_ids"] = []
 
     for r in range(num_resources, -1, -1):
         tests_for_r = get_tests_with_resources(parsed_resources, r)
@@ -176,14 +183,13 @@ def process_tests_by_resources(gen_info, parsed_machines, parsed_durations, pars
         else:
             solution = minizinc_solver(gen_info, durations, machines, placed_tests)
         
-        #print_placed_tests_and_solution(placed_tests, solution) # To Remove
-
+        placed_tests["test_ids"].extend(tests_for_r)
         placed_tests["start_time"].extend(solution["start_time"])
         placed_tests["end_time"].extend(solution["end_time"])
         placed_tests["machine_used"].extend(solution["machine_used"])
         placed_tests["resources"].extend(resources)
     
-    print_placed_tests_and_solution(placed_tests, solution)
+        print_placed_tests_and_solution(placed_tests, solution)
 
     return placed_tests
 
@@ -202,6 +208,3 @@ if __name__ == "__main__":
 
     result = process_tests_by_resources(gen_info, parsed_machines, parsed_durations, parsed_resources)
     write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources)
-
-
-
