@@ -151,11 +151,11 @@ def write_output(output_file_name, result, num_machines, resources_per_test):
         f.write(f"% Makespan : {makespan}\n")
         for m in range(1, num_machines + 1):
             tests_per_machine = list_of_tests_per_machine(m, start_time, machine_used, resources_per_test, result["test_ids"])
-            print("[ + ]    BEFORE SORT...\n")
-            print(tests_per_machine, "\n")
+            #print("[ + ]    BEFORE SORT...\n")
+            #print(tests_per_machine, "\n")
             tests_per_machine.sort(key=lambda x: x[1])
-            print("[ + ]    AFTER SORT...\n")
-            print(tests_per_machine, "\n")
+            #print("[ + ]    AFTER SORT...\n")
+            #print(tests_per_machine, "\n")
 
             f.write(f"machine( 'm{m}', {len(tests_per_machine)}, {tests_per_machine})\n") 
 
@@ -188,8 +188,9 @@ def process_tests_by_resources(gen_info, parsed_machines, parsed_durations, pars
         placed_tests["end_time"].extend(solution["end_time"])
         placed_tests["machine_used"].extend(solution["machine_used"])
         placed_tests["resources"].extend(resources)
-    
-        print_placed_tests_and_solution(placed_tests, solution)
+
+        print(f"\033[32m[+] \033[0mSolved tests with \033[36m{r} resources\033[0m\n")
+        #print_placed_tests_and_solution(placed_tests, solution)
 
     return placed_tests
 

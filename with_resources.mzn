@@ -1,3 +1,5 @@
+%include "globals.mzn"
+
 int: num_tests;
 int: num_placed_tests;
 int: num_machines;
@@ -43,6 +45,8 @@ constraint
     )
   );
 
+%%%
+
 % Machine conflict constraint
 constraint
   forall(tA in 1..num_tests) (
@@ -62,12 +66,39 @@ constraint
       )
     )
   );
-  
+
 % Constraint: Each test can only run on its specified machines
 constraint
   forall(t in 1..num_tests) (
     machine_used[t] in machines_per_test[t]
   );
+
+/*
+% Machine conflict constraint using disjunctive
+constraint disjunctive(
+    [start_time[t] | t in 1..num_tests],
+    test_durations,
+    [machine_used[t] | t in 1..num_tests]
+);
+
+% Cumulative constraint for managing resource usage
+constraint forall(r in 1..num_resources) (
+    cumulative(
+        [start_time[t] | t in 1..num_tests where r in resources_per_test[t]],
+        [test_durations[t] | t in 1..num_tests where r in resources_per_test[t]],
+        [1 | t in 1..num_tests where r in resources_per_test[t]], % assuming each test uses 1 unit of resource
+        1 % total capacity for the resource
+    )
+);
+
+% Alternative constraint to handle machine assignment for each test
+constraint forall(t in 1..num_tests) (
+    let {
+        array[1..num_machines] of var bool: machine_alternative = [machine_used[t] = m | m in 1..num_machines]
+    } in
+    alternative(start_time[t], test_durations[t], machine_alternative, machines_per_test[t])
+);
+*/
 
 % Objective: Minimize the makespan
 solve minimize max([end_time[t] | t in 1..num_tests]);
