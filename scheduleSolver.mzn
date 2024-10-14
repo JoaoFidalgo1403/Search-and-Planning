@@ -5,31 +5,25 @@ int: max_makespan;
 
 array[1..num_tests] of int: test_durations;
 array[1..num_tests] of set of 1..num_machines: machines_per_test;
-array[1..num_tests] of set of 0..num_resources: resources_per_test;
+array[1..num_tests] of set of 1..num_resources: resources_per_test;
 array[1..num_tests] of int: num_resources_per_test;
 
-array[1..num_tests] of var 0..max_makespan: start_time;
-array[1..num_tests] of var 0..max_makespan: end_time;
+array[1..num_tests] of var 0..max_makespan-min(test_durations): start_time;
 array[1..num_tests] of var 1..num_machines: machine_used;
+var min(test_durations)..max_makespan: makespan;
 
-var 0..max_makespan: makespan;
-
-% Link start_time and end_time
-constraint forall(i in 1..num_tests) (
-  end_time[i] = start_time[i] + test_durations[i]
-);
 
 % Resource conflict constraint
 constraint forall(i in 1..num_tests-1, j in i+1..num_tests) (
     if resources_per_test[i] intersect resources_per_test[j] != {} then
-        (end_time[i] <= start_time[j]) \/ (end_time[j] <= start_time[i])
+        (start_time[i] + test_durations[i] <= start_time[j]) \/ (start_time[j] + test_durations[j] <= start_time[i])
     endif
 );
 
 % Machine conflict constraint
 constraint forall(i in 1..num_tests-1, j in i+1..num_tests) (
     if machine_used[i] == machine_used[j] then
-        (end_time[i] <= start_time[j]) \/ (end_time[j] <= start_time[i])
+        (start_time[i] + test_durations[i] <= start_time[j]) \/ (start_time[j] + test_durations[j] <= start_time[i])
     endif
 );
 
@@ -40,7 +34,7 @@ constraint
   );
 
 % The makespan is the maximum of the end times
-constraint makespan = max(end_time);
+constraint makespan = max([start_time[i] + test_durations[i] | i in 1..num_tests]);
 
 % Objective: Minimize the makespan
 solve minimize makespan;
