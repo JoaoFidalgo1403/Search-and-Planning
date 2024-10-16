@@ -1,7 +1,7 @@
 import sys
 from minizinc import Instance, Model, Solver
 
-MINIZINC_MODEL = "./scheduleSolver.mzn"
+MINIZINC_MODEL = "./solver.mzn"
 SOLVER_CONFIG = "highs"
 #GOOD_SOLVERS = ['api', 'cbc', 'coin-bc', 'coinbc', 'float', 'highs', 'mip', 'org.minizinc.mip.coin-bc', 'osicbc']
 
@@ -116,7 +116,7 @@ def main():
 
     gen_info, parsed_machines, parsed_durations, parsed_resources = parser(input_file_name)
 
-    print("\033[32m[+] Initialized...\033[0m")
+    print("\n\033[32m[+] Initialized...\033[0m")
     result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources)
     print("\033[32m[+] Finished.\033[0m")
     write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources)
