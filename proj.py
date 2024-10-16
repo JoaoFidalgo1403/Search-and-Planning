@@ -84,7 +84,7 @@ def write_output(output_file_name, result, num_machines, resources_per_test, tes
             f.write(f"machine( 'm{m}', {len(tests_per_machine)}, {tests_per_machine})\n")
 
        
-def minizinc_solver(gen_info, durations, machines, resources):
+def minizinc_solver(gen_info, durations, machines, resources, indices_n_resources):
     tsp = Model(MINIZINC_MODEL)
     config = Solver.lookup(SOLVER_CONFIG)
     instance = Instance(config, tsp)
@@ -93,10 +93,12 @@ def minizinc_solver(gen_info, durations, machines, resources):
     instance["num_machines"] = gen_info["Number of machines"]
     instance["num_resources"] = gen_info["Number of resources"]
     instance["max_makespan"] = sum(durations)
+    instance["groups_n_resources"] = len(indices_n_resources)
 
     instance["test_durations"] = durations
     instance["machines_per_test"] = machines
     instance["resources_per_test"] = resources
+    instance["indices_n_resources"] = indices_n_resources
 
     instance["num_resources_per_test"] = [len(rs) for rs in resources]
 
@@ -119,11 +121,18 @@ def reorder_tests_by_resources_and_durations(machines, durations, resources, ord
     resources = list(resources)
     order = list(order)
 
-    print("Machines: ", machines)
-    print("Durations: ", durations)
-    print("Resources: ", resources)
-
     return machines, durations, resources, order
+
+def last_indices_n_resources(resources):
+    last_indices = []
+    for i in range(1, len(resources)):
+        if len(resources[i]) == 0:
+            break
+        elif len(resources[i]) != len(resources[i+1]):
+            last_indices.append(i+1)
+    last_indices.append(len(resources))
+
+    return last_indices
 
 ### main() ###
 
@@ -139,9 +148,15 @@ def main():
     tests_order = [i+1 for i in range(gen_info["Number of tests"])]
 
     parsed_machines, parsed_durations, parsed_resources, tests_order = reorder_tests_by_resources_and_durations(parsed_machines, parsed_durations, parsed_resources, tests_order)
+    indices_n_resources = last_indices_n_resources(parsed_resources)
+
+    print("Machines: ", parsed_machines)
+    print("Durations: ", parsed_durations)
+    print("Resources: ", parsed_resources)
+    print("Last Indices: ", indices_n_resources)
 
     print("\n\033[32m[+] Initialized...\033[0m")
-    result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources)
+    result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources, indices_n_resources)
     print("\033[32m[+] Finished.\033[0m")
     write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources, tests_order)
 
