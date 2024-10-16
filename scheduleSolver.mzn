@@ -1,3 +1,13 @@
+
+/*
+ *  
+ *  TO TRY:
+ *    - add constraints to make resourced tests go first
+ *    - for all tests that require no resources and no specified machine: start_time[i] <= start_time[i+1]
+ *    - thinking about a way to correlate max-resource tests with the others and consequently reduce search space
+ *
+ * 
+ */
 int: num_tests;
 int: num_machines;
 int: num_resources;
@@ -16,22 +26,21 @@ var min(test_durations)..max_makespan: makespan;
 % Resource conflict constraint
 constraint forall(i in 1..num_tests-1, j in i+1..num_tests) (
     if resources_per_test[i] intersect resources_per_test[j] != {} then
-        (start_time[i] + test_durations[i] <= start_time[j]) \/ (start_time[j] + test_durations[j] <= start_time[i])
+        (start_time[i] + test_durations[i] <= start_time[j]) \/ 
+        (start_time[j] + test_durations[j] <= start_time[i])
     endif
 );
 
 % Machine conflict constraint
 constraint forall(i in 1..num_tests-1, j in i+1..num_tests) (
     if machine_used[i] == machine_used[j] then
-        (start_time[i] + test_durations[i] <= start_time[j]) \/ (start_time[j] + test_durations[j] <= start_time[i])
+        (start_time[i] + test_durations[i] <= start_time[j]) \/ 
+        (start_time[j] + test_durations[j] <= start_time[i])
     endif
 );
 
 % Alternative constraint for machine assignment
-constraint
-  forall(t in 1..num_tests) (
-    machine_used[t] in machines_per_test[t]
-  );
+constraint forall(t in 1..num_tests) (machine_used[t] in machines_per_test[t]);
 
 % The makespan is the maximum of the end times
 constraint makespan = max([start_time[i] + test_durations[i] | i in 1..num_tests]);
