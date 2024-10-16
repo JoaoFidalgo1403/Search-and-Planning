@@ -123,12 +123,23 @@ def reorder_tests_by_resources_and_durations(machines, durations, resources, ord
 
     return machines, durations, resources, order
 
-def last_indices_n_resources(resources):
+def last_indices_n_resources_new(resources):
     last_indices = []
     num_resources = len(resources[0])
 
     for i in range(1, len(resources)):
         if len(resources[i]) <= num_resources/2:
+            break
+        elif len(resources[i]) != len(resources[i+1]):
+            last_indices.append(i+1)
+
+    return last_indices
+
+def last_indices_n_resources_old(resources):
+    last_indices = []
+
+    for i in range(1, len(resources)):
+        if len(resources[i]) == 0:
             break
         elif len(resources[i]) != len(resources[i+1]):
             last_indices.append(i+1)
@@ -149,7 +160,7 @@ def main():
     tests_order = [i+1 for i in range(gen_info["Number of tests"])]
 
     parsed_machines, parsed_durations, parsed_resources, tests_order = reorder_tests_by_resources_and_durations(parsed_machines, parsed_durations, parsed_resources, tests_order)
-    indices_n_resources = last_indices_n_resources(parsed_resources)
+    indices_n_resources = last_indices_n_resources_old(parsed_resources)
 
     print("Machines: ", parsed_machines)
     print("Durations: ", parsed_durations)
