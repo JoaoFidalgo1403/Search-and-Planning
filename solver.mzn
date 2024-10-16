@@ -26,7 +26,7 @@ var min(test_durations)..max_makespan: makespan;
 
 constraint increasing([start_time[i] | i in 1..indices_n_resources[1]]);
 
-constraint forall(i in 2..groups_n_resources-1) (
+constraint forall(i in 2..groups_n_resources) (
     increasing([start_time[j] | j in indices_n_resources[i-1]..indices_n_resources[i]])
 );
 

@@ -125,12 +125,13 @@ def reorder_tests_by_resources_and_durations(machines, durations, resources, ord
 
 def last_indices_n_resources(resources):
     last_indices = []
+    num_resources = len(resources[0])
+
     for i in range(1, len(resources)):
-        if len(resources[i]) == 0:
+        if len(resources[i]) <= num_resources/2:
             break
         elif len(resources[i]) != len(resources[i+1]):
             last_indices.append(i+1)
-    last_indices.append(len(resources))
 
     return last_indices
 
