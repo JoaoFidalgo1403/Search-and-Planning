@@ -101,22 +101,12 @@ def minizinc_solver(gen_info, durations, machines, resources):
 
     instance["num_resources_per_test"] = [len(rs) for rs in resources]
 
-
-    print("Number of tests: ", gen_info["Number of tests"])
-    print("Number of machines: ", gen_info["Number of machines"])
-    print("number of resources: ", gen_info["Number of resources"])
-
-    print("Durations: ", durations)
-    print("Machines: ", machines)
-    print("Resources: ", resources)
-    print("Length of Num_Resources: ", [len(rs) for rs in resources])
-
     return instance.solve() 
 
 
 ### main() ###
 
-if __name__ == "__main__":
+def main():
     if len(sys.argv) != 3:
         print("Usage: python3 proj.py <input-file-name> <output-file-name>")
         sys.exit(1)
@@ -126,6 +116,11 @@ if __name__ == "__main__":
 
     gen_info, parsed_machines, parsed_durations, parsed_resources = parser(input_file_name)
 
+    print("[+] Initialized...")
     result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources)
-
+    print("[+] Finished.")
     write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources)
+
+
+if __name__ == "__main__":
+    main()
