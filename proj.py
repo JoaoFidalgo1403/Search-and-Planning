@@ -13,13 +13,13 @@ def string_to_int(set_of_elems):
     return set()
 
 
-def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_per_test):
+def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_per_test, tests_order):
     num_tests = len(machine_used)
     test_list = []
 
     for i in range(num_tests):
         if machine_used[i] == machine_num:
-            test_name = f't{i+1}'                                                   # 't1', 't2', ...
+            test_name = f't{tests_order[i]}'                                        # 't1', 't2', ...
             test_start_time = start_time[i]                                         # Start time of test i
             test_resources = [f'r{resource}' for resource in resources_per_test[i]] # 'r1', 'r2', ...
             test_list.append((test_name, test_start_time, test_resources))
@@ -33,7 +33,6 @@ def parser(file_path):
     machines = []
     durations = []
     resources = []
-    tests = []
     available_machines = []
 
     with open(file_path, 'r') as file:
@@ -73,7 +72,7 @@ def parser(file_path):
     return gen_info, machines, durations, resources
 
 
-def write_output(output_file_name, result, num_machines, resources_per_test):
+def write_output(output_file_name, result, num_machines, resources_per_test, tests_order):
     makespan = result["makespan"]
     start_time = result["start_time"]
     machine_used = result["machine_used"]
@@ -81,7 +80,7 @@ def write_output(output_file_name, result, num_machines, resources_per_test):
     with open(output_file_name, 'w') as f:
         f.write(f"% Makespan : {makespan}\n")
         for m in range(1, num_machines + 1):
-            tests_per_machine = list_of_tests_per_machine(m, start_time, machine_used, resources_per_test)
+            tests_per_machine = list_of_tests_per_machine(m, start_time, machine_used, resources_per_test, tests_order)
             f.write(f"machine( 'm{m}', {len(tests_per_machine)}, {tests_per_machine})\n")
 
        
@@ -104,6 +103,24 @@ def minizinc_solver(gen_info, durations, machines, resources):
     return instance.solve() 
 
 
+def reorder_tests_by_resources_and_durations(machines, durations, resources, order):
+    # Combine the test data into a list of tuples for sorting
+    tests = list(zip(machines, durations, resources, order))
+    
+    # Sort first by number of resources (descending) then by duration (descending)
+    tests.sort(key=lambda x: (len(x[2]), x[1]), reverse=True)
+    
+    # Unpack the sorted tests back into individual lists
+    machines, durations, resources, order = zip(*tests)
+    
+    # Convert tuples back to lists
+    machines = list(machines)
+    durations = list(durations)
+    resources = list(resources)
+    order = list(order)
+
+    return machines, durations, resources, order
+
 ### main() ###
 
 def main():
@@ -115,11 +132,14 @@ def main():
     output_file_name = sys.argv[2]
 
     gen_info, parsed_machines, parsed_durations, parsed_resources = parser(input_file_name)
+    tests_order = [i+1 for i in range(gen_info["Number of tests"])]
+
+    parsed_machines, parsed_durations, parsed_resources, tests_order = reorder_tests_by_resources_and_durations(parsed_machines, parsed_durations, parsed_resources, tests_order)
 
     print("\n\033[32m[+] Initialized...\033[0m")
     result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources)
     print("\033[32m[+] Finished.\033[0m")
-    write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources)
+    write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources, tests_order)
 
 
 if __name__ == "__main__":

@@ -1,11 +1,9 @@
-
 /*
  *  
  *  TO TRY:
  *    - add constraints to make resourced tests go first
  *    - for all tests that require no resources and no specified machine: start_time[i] <= start_time[i+1]
  *    - thinking about a way to correlate max-resource tests with the others and consequently reduce search space
- *
  * 
  */
 int: num_tests;
@@ -21,6 +19,7 @@ array[1..num_tests] of int: num_resources_per_test;
 array[1..num_tests] of var 0..max_makespan-min(test_durations): start_time;
 array[1..num_tests] of var 1..num_machines: machine_used;
 var min(test_durations)..max_makespan: makespan;
+
 
 
 % Resource conflict constraint
