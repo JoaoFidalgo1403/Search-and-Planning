@@ -107,8 +107,8 @@ def reorder_tests_by_resources_and_durations(machines, durations, resources, ord
     # Combine the test data into a list of tuples for sorting
     tests = list(zip(machines, durations, resources, order))
     
-    # Sort first by number of resources (descending) then by duration (descending)
-    tests.sort(key=lambda x: (len(x[2]), x[1]), reverse=True)
+    # Sort first by number of resources (descending) then by machines (ascending) and then by duration (descending)
+    tests.sort(key=lambda x: (len(x[2]), -len(x[0]), x[1]), reverse=True)
     
     # Unpack the sorted tests back into individual lists
     machines, durations, resources, order = zip(*tests)
@@ -118,6 +118,10 @@ def reorder_tests_by_resources_and_durations(machines, durations, resources, ord
     durations = list(durations)
     resources = list(resources)
     order = list(order)
+
+    print("Machines: ", machines)
+    print("Durations: ", durations)
+    print("Resources: ", resources)
 
     return machines, durations, resources, order
 

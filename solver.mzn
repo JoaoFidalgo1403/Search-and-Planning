@@ -1,3 +1,4 @@
+include "globals.mzn";
 /*
  *  
  *  TO TRY:
@@ -14,13 +15,20 @@ int: max_makespan;
 array[1..num_tests] of int: test_durations;
 array[1..num_tests] of set of 1..num_machines: machines_per_test;
 array[1..num_tests] of set of 1..num_resources: resources_per_test;
-array[1..num_tests] of int: num_resources_per_test;
+
+int: groups_n_resources;
+array[1..groups_n_resources] of int: index_n_resources;
 
 array[1..num_tests] of var 0..max_makespan-min(test_durations): start_time;
 array[1..num_tests] of var 1..num_machines: machine_used;
 var min(test_durations)..max_makespan: makespan;
 
 
+constraint increasing([start_time[i] | i in 1..index_n_resources[1]]);
+
+constraint forall(i in 2..groups_n_resources) (
+    increasing([start_time[j] | j in index_n_resources[i-1]..index_n_resources[i]])
+);
 
 % Resource conflict constraint
 constraint forall(i in 1..num_tests-1, j in i+1..num_tests) (
