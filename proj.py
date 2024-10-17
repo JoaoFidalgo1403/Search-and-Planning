@@ -169,18 +169,27 @@ def last_indices_n_resources_and_bounds(machines, durations, resources, n_machin
 
 
 def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
-    upper_bound = min_bound + BOUND_DIFF
-    lower_bound = min_bound
+    mean = (max_bound-min_bound)/2
 
-    while(upper_bound <= max_bound):
+    mean_upper_bound = mean + BOUND_DIFF/2
+    mean_lower_bound = mean - BOUND_DIFF/2
+    
+    upper_bound = mean_upper_bound
+    lower_bound = mean_lower_bound
+
+    JUMP_LENGTH = 2*BOUND_DIFF
+
+    while(lower_bound>=min_bound):
         result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
         
         if result.solution is not None:
             write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
-            break
+        else:
+            upper_bound += BOUND_DIFF
+            lower_bound += BOUND_DIFF
 
-        upper_bound += BOUND_DIFF
-        lower_bound += BOUND_DIFF
+        upper_bound -= JUMP_LENGTH
+        lower_bound -= JUMP_LENGTH
 
 
 ### main() ###
