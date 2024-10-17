@@ -7,11 +7,12 @@ include "globals.mzn";
  *    - thinking about a way to correlate max-resource tests with the others and consequently reduce search space
  * 
  */
+
 int: num_tests;
 int: num_machines;
 int: num_resources;
-int: max_makespan;
-int: estimated_makespan;
+int: upper_bound;
+int: lower_bound;
 
 array[1..num_tests] of int: test_durations;
 array[1..num_tests] of set of 1..num_machines: machines_per_test;
@@ -20,9 +21,9 @@ array[1..num_tests] of set of 1..num_resources: resources_per_test;
 int: groups_n_resources;
 array[1..groups_n_resources] of int: indices_n_resources;
 
-array[1..num_tests] of var 0..max_makespan-min(test_durations): start_time;
+array[1..num_tests] of var 0..upper_bound-min(test_durations): start_time;
 array[1..num_tests] of var 1..num_machines: machine_used;
-var min(test_durations)..max_makespan: makespan;
+var lower_bound..upper_bound: makespan;
 
 
 constraint increasing([start_time[i] | i in 1..indices_n_resources[1]]);
@@ -54,4 +55,4 @@ constraint forall(t in 1..num_tests) (machine_used[t] in machines_per_test[t]);
 constraint makespan = max([start_time[i] + test_durations[i] | i in 1..num_tests]);
 
 % Objective: Minimize the makespan
-solve minimize makespan;
+solve satisfy;

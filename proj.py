@@ -1,8 +1,10 @@
 import sys
 from minizinc import Instance, Model, Solver
+from datetime import timedelta
 
 MINIZINC_MODEL = "./solver.mzn"
 SOLVER_CONFIG = "highs"
+BOUND_DIFF = 500
 #GOOD_SOLVERS = ['api', 'cbc', 'coin-bc', 'coinbc', 'float', 'highs', 'mip', 'org.minizinc.mip.coin-bc', 'osicbc']
 
 ### AUXILIAR FUNCTIONS ###
@@ -24,18 +26,6 @@ def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_p
             test_resources = [f'r{resource}' for resource in resources_per_test[i]] # 'r1', 'r2', ...
             test_list.append((test_name, test_start_time, test_resources))
     return test_list
-
-
-def estimate_makespan(machines, durations, resources, last_resources, n_mahcines):
-    estimated_makespan = 0
-    for i in range(1, len(resources)):
-        if len(last_resources) > 1 and i > last_resources[len(last_resources)-2] and len(machines[i]) == n_mahcines:
-            estimated_makespan += durations[i] / n_mahcines
-        else:
-            estimated_makespan += durations[i]
-
-    return int(estimated_makespan)
-
 
 ### MAIN FUNCTIONS ###
 
@@ -84,8 +74,8 @@ def parser(file_path):
 
 
 def write_output(output_file_name, result, num_machines, resources_per_test, tests_order):
-    makespan = result["makespan"]
     start_time = result["start_time"]
+    makespan = result["makespan"]
     machine_used = result["machine_used"]
 
     with open(output_file_name, 'w') as f:
@@ -95,20 +85,17 @@ def write_output(output_file_name, result, num_machines, resources_per_test, tes
             f.write(f"machine( 'm{m}', {len(tests_per_machine)}, {tests_per_machine})\n")
 
        
-def minizinc_solver(gen_info, durations, machines, resources, indices_n_resources):
+def minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound):
     tsp = Model(MINIZINC_MODEL)
     config = Solver.lookup(SOLVER_CONFIG)
     instance = Instance(config, tsp)
 
-    max_makespan = sum(durations)
-    estimated_makespan = estimate_makespan(machines, durations, resources, indices_n_resources, gen_info["Number of machines"])
-
     instance["num_tests"] = gen_info["Number of tests"]
     instance["num_machines"] = gen_info["Number of machines"]
     instance["num_resources"] = gen_info["Number of resources"]
-    instance["max_makespan"] = max_makespan
     instance["groups_n_resources"] = len(indices_n_resources)
-    instance["estimated_makespan"] = estimated_makespan
+    instance["upper_bound"] = upper_bound
+    instance["lower_bound"] = lower_bound
 
     instance["test_durations"] = durations
     instance["machines_per_test"] = machines
@@ -117,8 +104,8 @@ def minizinc_solver(gen_info, durations, machines, resources, indices_n_resource
 
     instance["num_resources_per_test"] = [len(rs) for rs in resources]
 
-    print("\033[33m[?] max_makespan = \033[0m", max_makespan)
-    print("\033[33m[?] estimated_makespan = \033[0m", estimated_makespan)
+    print("\033[36m[?] upper_bound = \033[0m", upper_bound)
+    print("\033[33m[?] lower_bound = \033[0m", lower_bound)
 
     return instance.solve() 
 
@@ -141,28 +128,60 @@ def reorder_tests_by_resources_and_durations(machines, durations, resources, ord
 
     return machines, durations, resources, order
 
-def last_indices_n_resources_new(resources):
+
+
+def estimate_makespan(machines, durations, resources, last_resources, n_machines):
+    upper_bound = 0
+    for i in range(1, len(resources)):
+
+        if len(last_resources) > 1 and i > last_resources[len(last_resources)-2] and len(machines[i]) == n_machines:
+            upper_bound += durations[i] / n_machines
+        else:
+            upper_bound += durations[i]
+        
+    return int(upper_bound)
+
+
+
+def last_indices_n_resources_and_bounds(machines, durations, resources, n_machines):
     last_indices = []
+    upper_bound = 0
+    lower_bound = 0
     num_resources = len(resources[0])
+    total_length_resources = len(resources)
 
-    for i in range(1, len(resources)):
-        if len(resources[i]) <= num_resources/2:
+    for i in range(0, total_length_resources):
+        len_resources = len(resources[i])
+
+        if i<total_length_resources-1:
+            if len_resources != len(resources[i+1]):
+                last_indices.append(i+1)
+
+        if len_resources >= num_resources/2:
+            lower_bound += durations[i]
+
+        if len_resources <= 1 and len(machines[i]) == n_machines:
+            upper_bound += durations[i]/ n_machines
+        else:
+            upper_bound += durations[i]
+
+    return last_indices, int(upper_bound), lower_bound
+
+
+def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
+    upper_bound = min_bound + BOUND_DIFF
+    lower_bound = min_bound
+
+    while(upper_bound <= max_bound):
+        result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
+        
+        if result.solution is not None:
+            write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
             break
-        elif len(resources[i]) != len(resources[i+1]):
-            last_indices.append(i+1)
 
-    return last_indices
+        upper_bound += BOUND_DIFF
+        lower_bound += BOUND_DIFF
 
-def last_indices_n_resources_old(resources):
-    last_indices = []
-
-    for i in range(1, len(resources)):
-        if len(resources[i]) == 0:
-            break
-        elif len(resources[i]) != len(resources[i+1]):
-            last_indices.append(i+1)
-
-    return last_indices
 
 ### main() ###
 
@@ -178,18 +197,23 @@ def main():
     tests_order = [i+1 for i in range(gen_info["Number of tests"])]
 
     parsed_machines, parsed_durations, parsed_resources, tests_order = reorder_tests_by_resources_and_durations(parsed_machines, parsed_durations, parsed_resources, tests_order)
-    indices_n_resources = last_indices_n_resources_old(parsed_resources)
+    indices_n_resources, max_bound, min_bound = last_indices_n_resources_and_bounds(parsed_machines, parsed_durations, parsed_resources, gen_info["Number of machines"])
 
-    print("Machines: ", parsed_machines)
-    print("Durations: ", parsed_durations)
-    print("Resources: ", parsed_resources)
-    print("Last Indices: ", indices_n_resources)
+    print("\033[31mMachines: \033[0m", parsed_machines)
+    print("\033[31mDurations: \033[0m", parsed_durations)
+    print("\033[31mResources: \033[0m", parsed_resources)
+    print("\033[31mLast Indices: \033[0m", indices_n_resources)
 
-    print("\n\033[32m[+] Initialized...\033[0m")
-    result = minizinc_solver(gen_info, parsed_durations, parsed_machines, parsed_resources, indices_n_resources)
+    print("\n\033[32m[+] Started.\033[0m")
+
+    print("\033[31m[?] max_makespan = \033[0m", sum(parsed_durations))
+    print("\033[31m[?] max_bound = \033[0m", max_bound)
+    print("\033[31m[?] min_bound = \033[0m", min_bound)
+
+    #result = minizinc_solver(gen_info, parsed_machines, parsed_durations, parsed_resources, indices_n_resources, max_bound, min_bound)
+    loop_minizinc_solver(gen_info, parsed_machines, parsed_durations, parsed_resources, indices_n_resources, max_bound, min_bound, output_file_name, tests_order)
+
     print("\033[32m[+] Finished.\033[0m")
-    write_output(output_file_name, result, gen_info["Number of machines"], parsed_resources, tests_order)
-
 
 if __name__ == "__main__":
     main()
