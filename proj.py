@@ -26,6 +26,17 @@ def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_p
     return test_list
 
 
+def estimate_makespan(machines, durations, resources, last_resources, n_mahcines):
+    estimated_makespan = 0
+    for i in range(1, len(resources)):
+        if len(last_resources) > 1 and i > last_resources[len(last_resources)-2] and len(machines[i]) == n_mahcines:
+            estimated_makespan += durations[i] / n_mahcines
+        else:
+            estimated_makespan += durations[i]
+
+    return int(estimated_makespan)
+
+
 ### MAIN FUNCTIONS ###
 
 def parser(file_path):
@@ -89,11 +100,15 @@ def minizinc_solver(gen_info, durations, machines, resources, indices_n_resource
     config = Solver.lookup(SOLVER_CONFIG)
     instance = Instance(config, tsp)
 
+    max_makespan = sum(durations)
+    estimated_makespan = estimate_makespan(machines, durations, resources, indices_n_resources, gen_info["Number of machines"])
+
     instance["num_tests"] = gen_info["Number of tests"]
     instance["num_machines"] = gen_info["Number of machines"]
     instance["num_resources"] = gen_info["Number of resources"]
-    instance["max_makespan"] = sum(durations)
+    instance["max_makespan"] = max_makespan
     instance["groups_n_resources"] = len(indices_n_resources)
+    instance["estimated_makespan"] = estimated_makespan
 
     instance["test_durations"] = durations
     instance["machines_per_test"] = machines
@@ -101,6 +116,9 @@ def minizinc_solver(gen_info, durations, machines, resources, indices_n_resource
     instance["indices_n_resources"] = indices_n_resources
 
     instance["num_resources_per_test"] = [len(rs) for rs in resources]
+
+    print("\033[33m[?] max_makespan = \033[0m", max_makespan)
+    print("\033[33m[?] estimated_makespan = \033[0m", estimated_makespan)
 
     return instance.solve() 
 

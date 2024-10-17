@@ -11,6 +11,7 @@ int: num_tests;
 int: num_machines;
 int: num_resources;
 int: max_makespan;
+int: estimated_makespan;
 
 array[1..num_tests] of int: test_durations;
 array[1..num_tests] of set of 1..num_machines: machines_per_test;
