@@ -169,22 +169,37 @@ def last_indices_n_resources_and_bounds(machines, durations, resources, n_machin
 
 
 def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
-    mean = (max_bound-min_bound)/2
+    mean = (max_bound-min_bound)//2
 
-    mean_upper_bound = mean + BOUND_DIFF/2
-    mean_lower_bound = mean - BOUND_DIFF/2
+    mean_upper_bound = mean + BOUND_DIFF//2
+    mean_lower_bound = mean - BOUND_DIFF//2
     
     upper_bound = mean_upper_bound
     lower_bound = mean_lower_bound
 
     jump_length = 2*BOUND_DIFF
-    last_result = None
+    
+    result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
+    first_result = result
+    turned = False
 
-    while(jump_length!=125):
+    if result.solution is not None:
+        write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
+        upper_bound -= jump_length
+        lower_bound -= jump_length
+        
+    else:
+        upper_bound += jump_length
+        lower_bound += jump_length
+
+    while(jump_length>125):
         result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
 
-        if upper_bound != mean_upper_bound and ((result is None and last_result is not None) or (result is not None and last_result is None)):
-            jump_length = jump_length/2
+        if not turned and ((result is None and first_result is not None) or (result is not None and first_result is None)):
+            turned = True
+        
+        if turned:
+            jump_length = jump_length//2
         
         if result.solution is not None:
             write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
@@ -195,9 +210,8 @@ def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_res
             upper_bound += jump_length
             lower_bound += jump_length
 
-        last_result = result
-
-
+        print("\033[38m[?] jump_length = \033[0m", jump_length)
+        
 
 ### main() ###
 
