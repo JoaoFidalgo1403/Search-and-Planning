@@ -177,19 +177,26 @@ def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_res
     upper_bound = mean_upper_bound
     lower_bound = mean_lower_bound
 
-    JUMP_LENGTH = 2*BOUND_DIFF
+    jump_length = 2*BOUND_DIFF
+    last_result = None
 
-    while(lower_bound>=min_bound):
+    while(jump_length!=125):
         result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
+
+        if upper_bound != mean_upper_bound and ((result is None and last_result is not None) or (result is not None and last_result is None)):
+            jump_length = jump_length/2
         
         if result.solution is not None:
             write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
+            upper_bound -= jump_length
+            lower_bound -= jump_length
+        
         else:
-            upper_bound += BOUND_DIFF
-            lower_bound += BOUND_DIFF
+            upper_bound += jump_length
+            lower_bound += jump_length
 
-        upper_bound -= JUMP_LENGTH
-        lower_bound -= JUMP_LENGTH
+        last_result = result
+
 
 
 ### main() ###
