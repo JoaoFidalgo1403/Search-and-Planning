@@ -167,33 +167,10 @@ def last_indices_n_resources_and_bounds(machines, durations, resources, n_machin
 
     return last_indices, int(upper_bound), lower_bound
 
-def loop_minizinc_solver_old(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
-    mean = (max_bound-min_bound)/2
-
-    mean_upper_bound = mean + BOUND_DIFF/2
-    mean_lower_bound = mean - BOUND_DIFF/2
-    
-    upper_bound = mean_upper_bound
-    lower_bound = mean_lower_bound
-
-    JUMP_LENGTH = 2*BOUND_DIFF
-
-    while(lower_bound>=min_bound):
-        result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
-        
-        if result.solution is not None:
-            write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
-        else:
-            upper_bound += BOUND_DIFF
-            lower_bound += BOUND_DIFF
-
-        upper_bound -= JUMP_LENGTH
-        lower_bound -= JUMP_LENGTH
-
-
 
 def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
-    mean = (max_bound-min_bound)//2
+    mean = (max_bound+min_bound)//2
+    print_jump = 0
 
     mean_upper_bound = mean + BOUND_DIFF//2
     mean_lower_bound = mean - BOUND_DIFF//2
@@ -210,12 +187,14 @@ def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_res
         if result.solution is None:
             upper_bound += jump_length
             lower_bound += jump_length
+            print_jump = jump_length
         else:
             write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
             upper_bound -= jump_length
             lower_bound -= jump_length
+            print_jump = -jump_length
 
-        print("\033[38m[?] jump_length = \033[0m", jump_length)
+        print("\033[41m[?] jump_length =\033[0m ", print_jump)
         
 
 ### main() ###
