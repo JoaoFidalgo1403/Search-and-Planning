@@ -25,9 +25,10 @@ array[1..num_tests] of var 0..upper_bound-min(test_durations): start_time;
 array[1..num_tests] of var 1..num_machines: machine_used;
 var lower_bound..upper_bound: makespan;
 
-
+% Symmetry Breaking constraint #1
 constraint increasing([start_time[i] | i in 1..indices_n_resources[1]]);
 
+% Symmetry Breaking constraint #2
 constraint forall(i in 2..groups_n_resources) (
     increasing([start_time[j] | j in indices_n_resources[i-1]..indices_n_resources[i]])
 );

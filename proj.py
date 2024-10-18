@@ -5,7 +5,7 @@ from datetime import timedelta
 MINIZINC_MODEL = "./solver.mzn"
 SOLVER_CONFIG = "highs"
 BOUND_DIFF = 500
-#GOOD_SOLVERS = ['api', 'cbc', 'coin-bc', 'coinbc', 'float', 'highs', 'mip', 'org.minizinc.mip.coin-bc', 'osicbc']
+
 
 ### AUXILIAR FUNCTIONS ###
 
@@ -26,6 +26,7 @@ def list_of_tests_per_machine(machine_num, start_time, machine_used, resources_p
             test_resources = [f'r{resource}' for resource in resources_per_test[i]] # 'r1', 'r2', ...
             test_list.append((test_name, test_start_time, test_resources))
     return test_list
+
 
 ### MAIN FUNCTIONS ###
 
@@ -110,37 +111,28 @@ def minizinc_solver(gen_info, machines, durations, resources, indices_n_resource
     return instance.solve() 
 
 
-def reorder_tests_by_resources_and_durations(machines, durations, resources, order):
-    # Combine the test data into a list of tuples for sorting
-    tests = list(zip(machines, durations, resources, order))
+def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
+    mean = (max_bound+min_bound)//2
+
+    mean_upper_bound = mean + BOUND_DIFF//2
+    mean_lower_bound = mean - BOUND_DIFF//2
     
-    # Sort first by number of resources (descending) then by machines (ascending) and then by duration (descending)
-    tests.sort(key=lambda x: (len(x[2]), -len(x[0]), x[1]), reverse=True)
-    
-    # Unpack the sorted tests back into individual lists
-    machines, durations, resources, order = zip(*tests)
-    
-    # Convert tuples back to lists
-    machines = list(machines)
-    durations = list(durations)
-    resources = list(resources)
-    order = list(order)
+    upper_bound = mean_upper_bound
+    lower_bound = mean_lower_bound
 
-    return machines, durations, resources, order
+    jump_length = mean // 2
 
+    while(jump_length>125):
+        result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
+        jump_length = jump_length // 2
 
-
-def estimate_makespan(machines, durations, resources, last_resources, n_machines):
-    upper_bound = 0
-    for i in range(1, len(resources)):
-
-        if len(last_resources) > 1 and i > last_resources[len(last_resources)-2] and len(machines[i]) == n_machines:
-            upper_bound += durations[i] / n_machines
+        if result.solution is None:
+            upper_bound += jump_length
+            lower_bound += jump_length
         else:
-            upper_bound += durations[i]
-        
-    return int(upper_bound)
-
+            write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
+            upper_bound -= jump_length
+            lower_bound -= jump_length
 
 
 def last_indices_n_resources_and_bounds(machines, durations, resources, n_machines):
@@ -168,34 +160,19 @@ def last_indices_n_resources_and_bounds(machines, durations, resources, n_machin
     return last_indices, int(upper_bound), lower_bound
 
 
-def loop_minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, max_bound, min_bound, output_file_name, order):
-    mean = (max_bound+min_bound)//2
-    print_jump = 0
-
-    mean_upper_bound = mean + BOUND_DIFF//2
-    mean_lower_bound = mean - BOUND_DIFF//2
+def reorder_tests_by_resources_and_durations(machines, durations, resources, order):
+    tests = list(zip(machines, durations, resources, order))
+    tests.sort(key=lambda x: (len(x[2]), -len(x[0]), x[1]), reverse=True)
     
-    upper_bound = mean_upper_bound
-    lower_bound = mean_lower_bound
+    machines, durations, resources, order = zip(*tests)
+    
+    machines = list(machines)
+    durations = list(durations)
+    resources = list(resources)
+    order = list(order)
 
-    jump_length = mean // 2
+    return machines, durations, resources, order
 
-    while(jump_length>125):
-        result = minizinc_solver(gen_info, machines, durations, resources, indices_n_resources, upper_bound, lower_bound)
-        jump_length = jump_length // 2
-
-        if result.solution is None:
-            upper_bound += jump_length
-            lower_bound += jump_length
-            print_jump = jump_length
-        else:
-            write_output(output_file_name, result, gen_info["Number of machines"], resources, order)
-            upper_bound -= jump_length
-            lower_bound -= jump_length
-            print_jump = -jump_length
-
-        print("\033[41m[?] jump_length =\033[0m ", print_jump)
-        
 
 ### main() ###
 
@@ -218,16 +195,15 @@ def main():
     print("\033[31mResources: \033[0m", parsed_resources)
     print("\033[31mLast Indices: \033[0m", indices_n_resources)
 
-    print("\n\033[32m[+] Started.\033[0m")
+    print("\n\033[42m[+] Started.\033[0m")
 
-    print("\033[31m[?] max_makespan = \033[0m", sum(parsed_durations))
-    print("\033[31m[?] max_bound = \033[0m", max_bound)
-    print("\033[31m[?] min_bound = \033[0m", min_bound)
+    print(f"\033[91m[-] max_makespan = \033[0m{sum(parsed_durations)}")
+    print(f"\033[91m[-] max_bound = \033[0m{max_bound}")
+    print(f"\033[91m[-] min_bound = \033[0m{min_bound}\n")
 
-    #result = minizinc_solver(gen_info, parsed_machines, parsed_durations, parsed_resources, indices_n_resources, max_bound, min_bound)
     loop_minizinc_solver(gen_info, parsed_machines, parsed_durations, parsed_resources, indices_n_resources, max_bound, min_bound, output_file_name, tests_order)
 
-    print("\033[32m[+] Finished.\033[0m")
+    print("\033[42m[+] Finished.\033[0m")
 
 if __name__ == "__main__":
     main()

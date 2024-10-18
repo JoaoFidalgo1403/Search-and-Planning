@@ -1,7 +1,0 @@
-% Number of tests : 4
-% Number of machines : 3
-% Number of resources : 1
-test( 't1', 2, ['m1','m2','m3'], [])
-test( 't2', 4, ['m1','m2','m3'], [])
-test( 't3', 6, ['m2'], ['r1'])
-test( 't4', 6, ['m2'], ['r1'])
